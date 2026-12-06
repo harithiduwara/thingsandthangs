@@ -469,6 +469,8 @@
     $("#gallery").innerHTML = `<div class="gallery__main">${badgeHTML(p)}<img id="main-img" src="${imgs[0]}" alt="${esc(p.name)}"><span class="photo-label" id="photo-label" ${labels[0] ? "" : "hidden"}>${esc(labels[0] || "")}</span></div>` +
       (imgs.length > 1 ? `<div class="gallery__thumbs">${imgs.map((src, i) => `<button aria-label="Show image ${i + 1}${labels[i] ? ` (${esc(labels[i])})` : ""}" aria-current="${i === 0}" data-i="${i}"><img src="${src}" alt="" loading="lazy"></button>`).join("")}</div>` : "");
     $(".gallery__main").style.position = "relative";
+    // wide photos (e.g. trays, line-ups) are shown whole instead of cropped
+    $("#main-img").addEventListener("load", (e) => e.target.classList.toggle("is-wide", e.target.naturalWidth > e.target.naturalHeight * 1.05));
     $$(".gallery__thumbs button").forEach((b) => b.addEventListener("click", () => {
       const i = +b.dataset.i, lab = $("#photo-label");
       $("#main-img").src = imgs[i]; lab.textContent = labels[i] || ""; lab.hidden = !labels[i];

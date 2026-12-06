@@ -39,6 +39,8 @@ window.PRODUCTS = [
       { src: "images/xmas/reindeer-front.jpg", label: "Actual product photo" },
       { src: "images/xmas/tree-front.jpg", label: "Actual product photo" },
       { src: "images/xmas/gingerbread-front.jpg", label: "Actual product photo" },
+      { src: "images/xmas/penguin-front.jpg", label: "Actual product photo" },
+      { src: "images/xmas/tray-top-portrait.jpg", label: "Display tray · actual photo" },
       { src: "images/christmas-village-real-tray.jpg", label: "Actual product photo" },
       "images/christmas-village-full.jpg"
     ],

@@ -485,3 +485,5 @@ body:has(.sticky-buy.is-visible) .toast { bottom: 5.5rem; }
 .picker__name img, .picker__noimg { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; flex: none; background: var(--sand); }
 .buy-row .btn { white-space: nowrap; }
 @media (max-width: 480px) { .buy-row .btn { padding: 0 1rem; font-size: .9rem; } .buy-row .qty button { width: 38px; } }
+.gallery__main { background: #EDE4D8; }
+.gallery__main img.is-wide { object-fit: contain; }
