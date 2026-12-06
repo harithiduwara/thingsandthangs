@@ -19,8 +19,8 @@ window.SITE = {
 
   // Where orders are sent. WhatsApp number in international format, digits only
   // (e.g. 94771234567 for +94 77 123 4567). Leave "" to hide the WhatsApp button.
-  whatsapp: "94770000000",
-  email: "hello@thingsandthangs.com",
+  whatsapp: "94717679714",
+  email: "",                // leave "" to order by WhatsApp only
   instagram: "https://www.instagram.com/thingsandthangs.co_lk/",
 
   // Money
@@ -49,7 +49,7 @@ window.SITE = {
     { q: "How long does an order take?", a: "Every piece is printed and hand-finished to order. Please allow 5–7 days before dispatch; personalised and large pieces may take a little longer — we'll always confirm a date with you." },
     { q: "Can I personalise a gift?", a: "Yes. Most pieces can carry a name, date or short message, and many come in several finishes. Choose your options on the product page, or message us for a fully custom design." },
     { q: "What are the pieces made from?", a: "We print in premium, plant-based PLA and specialty silk and marble-effect materials, then sand, seal and finish each piece by hand." },
-    { q: "How do I pay?", a: "Add items to your bag and send the order to us on WhatsApp or by email. We'll confirm availability, delivery date and send payment details — nothing is charged until you approve." },
+    { q: "How do I pay?", a: "Add items to your bag and send the order to us on WhatsApp. We'll confirm availability, delivery date and send payment details — nothing is charged until you approve." },
     { q: "Do you do corporate or bulk gifting?", a: "Absolutely — branded desk pieces, awards and event favours. Tap “Create a custom piece” and tell us what you have in mind." }
   ]
 };

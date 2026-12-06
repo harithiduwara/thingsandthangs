@@ -1,7 +1,7 @@
 # Things & Thangs — website
 
 A small, elegant storefront for luxury 3D-printed gifts & decor.
-Plain HTML/CSS/JS: no build step, no monthly fees. Customers fill a bag and send the order to you on **WhatsApp** or by **email**. Nothing is charged online; you confirm and arrange payment yourself.
+Plain HTML/CSS/JS: no build step, no monthly fees. Customers fill a bag and send the order to you on **WhatsApp** (an email option appears if you set an email in `js/config.js`). Nothing is charged online; you confirm and arrange payment yourself.
 
 ## Pages
 | File | What it is |
