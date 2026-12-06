@@ -8,6 +8,7 @@
    category    "Decor" | "Lighting" | "Desk" | "Keepsakes" | "Gift Sets" (or your own)
    occasions   any of "Birthday", "Wedding", "Anniversary", "Housewarming", "Corporate"
    images      list of photo paths, e.g. ["images/lumen-lamp-1.jpg", "images/lumen-lamp-2.jpg"]
+               or { src: "images/x.jpg", label: "Actual product photo" } to tag a photo
                Leave [] to show an elegant placeholder until photos are ready.
    badge       optional: "Bestseller" | "New" | "Limited edition"
    stock       optional number — shows "Only N left this month" when 5 or fewer
@@ -30,8 +31,15 @@ window.PRODUCTS = [
     price: 1890,                       // 3 pack without tray (lowest price)
     category: "Seasonal",
     occasions: ["Christmas"],
-    images: ["images/christmas-village-1.jpg", "images/christmas-village-2.jpg", "images/christmas-village-full.jpg"],
+    images: [
+      "images/christmas-village-1.jpg",
+      { src: "images/christmas-village-real-tray.jpg", label: "Actual product photo" },
+      { src: "images/christmas-village-real-trio.jpg", label: "Actual product photo" },
+      { src: "images/christmas-village-real-santa.jpg", label: "Actual product photo" },
+      "images/christmas-village-full.jpg"
+    ],
     heroImage: "images/christmas-village-2.jpg",
+    spotlightImage: "images/christmas-village-full.jpg",
     badge: "Christmas",
     featured: true,
     short: "Pick any 3 or 5 cosy miniatures. Add the display tray if you like.",

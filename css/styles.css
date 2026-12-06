@@ -473,3 +473,11 @@ body:has(.sticky-buy.is-visible) .toast { bottom: 5.5rem; }
 .gallery__main img { object-fit: cover; }
 .gallery__main img[src*="-full"] { object-fit: contain; background: #2a1d14; }
 .logo span { color: #1E8A87; }
+.photo-label {
+  position: absolute; left: .85rem; bottom: .85rem; z-index: 2;
+  background: rgba(255, 253, 250, .92); color: var(--ink); font-size: .72rem; font-weight: 600; letter-spacing: .04em;
+  padding: .35rem .7rem; border-radius: 999px; display: inline-flex; align-items: center; gap: .4rem;
+}
+.photo-label::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--success); }
+.photo-label[hidden] { display: none; }
+.gallery__thumbs { flex-wrap: wrap; }

@@ -46,7 +46,11 @@
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 375"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="300" height="375" fill="url(#g)"/><g transform="translate(0 25)">${shape}</g>${label ? `<text x="150" y="350" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="10" letter-spacing="2" fill="#6f6252" opacity=".7">${esc(label).toUpperCase()}</text>` : ""}</svg>`;
     return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
   }
-  const imagesOf = (p) => (p.images && p.images.length ? p.images : [placeholder(p.id, p.art, "Photo coming soon"), placeholder(p.id + "x", p.art)]);
+  // images can be "path.jpg" or { src: "path.jpg", label: "Actual product photo" }
+  const imgSrc = (x) => (typeof x === "string" ? x : x.src);
+  const imgLabel = (x) => (typeof x === "string" ? "" : x.label || "");
+  const realImages = (p) => (p.images || []).map(imgSrc);
+  const imagesOf = (p) => (p.images && p.images.length ? realImages(p) : [placeholder(p.id, p.art, "Photo coming soon"), placeholder(p.id + "x", p.art)]);
   window.TT_PLACEHOLDER = placeholder;
 
   /* ---------- Cart state (saved in the browser) ---------- */
@@ -385,7 +389,7 @@
     renderGrid($("#featured"), featured.length ? featured : P.slice(0, 4));
     const hero = (SP && byId(SP.id)) || P.find((p) => p.featured) || P[0];
     if (hero) {
-      $("#hero-img").src = hero.heroImage || (hero.images && hero.images[0]) || placeholder("hero", "lamp");
+      $("#hero-img").src = hero.heroImage || realImages(hero)[0] || placeholder("hero", "lamp");
       $("#hero-img").alt = hero.name;
       $("#hero-tag").innerHTML = `<strong>${esc(hero.name)}</strong>${hasVariablePrice(hero) ? "From " : ""}${money(hero.price)} · <a href="product.html?id=${hero.id}">View</a>`;
     }
@@ -393,7 +397,7 @@
     // Seasonal spotlight banner
     if (SP) {
       const sp = byId(SP.id);
-      const full = sp.images.find((s) => /full/.test(s)) || imagesOf(sp)[0];
+      const full = sp.spotlightImage || imagesOf(sp)[0];
       $("#spotlight").innerHTML = `<div class="wrap spotlight">
         <a class="spotlight__media" href="product.html?id=${sp.id}"><img src="${full}" alt="${esc(sp.name)}" loading="lazy" width="600" height="600"></a>
         <div class="spotlight__body">
@@ -458,10 +462,15 @@
     $("#crumb-cat").textContent = p.category; $("#crumb-cat").href = `shop.html?category=${encodeURIComponent(p.category)}`;
     $("#crumb-name").textContent = p.name;
 
-    $("#gallery").innerHTML = `<div class="gallery__main">${badgeHTML(p)}<img id="main-img" src="${imgs[0]}" alt="${esc(p.name)}"></div>` +
-      (imgs.length > 1 ? `<div class="gallery__thumbs">${imgs.map((src, i) => `<button aria-label="Show image ${i + 1}" aria-current="${i === 0}" data-src="${src}"><img src="${src}" alt=""></button>`).join("")}</div>` : "");
+    const labels = (p.images || []).map(imgLabel);
+    $("#gallery").innerHTML = `<div class="gallery__main">${badgeHTML(p)}<img id="main-img" src="${imgs[0]}" alt="${esc(p.name)}"><span class="photo-label" id="photo-label" ${labels[0] ? "" : "hidden"}>${esc(labels[0] || "")}</span></div>` +
+      (imgs.length > 1 ? `<div class="gallery__thumbs">${imgs.map((src, i) => `<button aria-label="Show image ${i + 1}${labels[i] ? ` (${esc(labels[i])})` : ""}" aria-current="${i === 0}" data-i="${i}"><img src="${src}" alt="" loading="lazy"></button>`).join("")}</div>` : "");
     $(".gallery__main").style.position = "relative";
-    $$(".gallery__thumbs button").forEach((b) => b.addEventListener("click", () => { $("#main-img").src = b.dataset.src; $$(".gallery__thumbs button").forEach((x) => x.setAttribute("aria-current", x === b)); }));
+    $$(".gallery__thumbs button").forEach((b) => b.addEventListener("click", () => {
+      const i = +b.dataset.i, lab = $("#photo-label");
+      $("#main-img").src = imgs[i]; lab.textContent = labels[i] || ""; lab.hidden = !labels[i];
+      $$(".gallery__thumbs button").forEach((x) => x.setAttribute("aria-current", x === b));
+    }));
 
     const optsHTML = (p.options || []).map((o, i) => {
       if (o.type === "select") return `<fieldset class="field"><legend>${esc(o.name)}<span id="opt-val-${i}">${esc(vLabel(o.values[0]))}</span></legend><div class="swatches">${o.values.map((v, j) => `<input type="radio" name="opt-${i}" id="opt-${i}-${j}" value="${esc(vLabel(v))}" ${j === 0 ? "checked" : ""}><label for="opt-${i}-${j}">${esc(vLabel(v))}${v.add ? `<small>+${money(v.add)}</small>` : ""}</label>`).join("")}</div></fieldset>`;
@@ -573,7 +582,7 @@
     const related = P.filter((x) => x.id !== p.id && (x.category === p.category || (x.occasions || []).some((o) => (p.occasions || []).includes(o)))).slice(0, 4);
     if (related.length) renderGrid($("#related"), related); else $("#related-section").remove();
 
-    addJSONLD({ "@context": "https://schema.org", "@type": "Product", name: p.name, description: p.short, image: p.images && p.images.length ? p.images : undefined, brand: { "@type": "Brand", name: S.name }, offers: { "@type": "Offer", price: p.price, priceCurrency: S.currency, availability: "https://schema.org/PreOrder" } });
+    addJSONLD({ "@context": "https://schema.org", "@type": "Product", name: p.name, description: p.short, image: p.images && p.images.length ? realImages(p).map((s) => new URL(s, location.href).href) : undefined, brand: { "@type": "Brand", name: S.name }, offers: { "@type": "Offer", price: p.price, priceCurrency: S.currency, availability: "https://schema.org/PreOrder" } });
   }
 
   function initAbout() { $$("[data-custom]").forEach((a) => { a.href = customLink(); a.target = "_blank"; a.rel = "noopener"; }); $("#about-img").src = placeholder("about-studio", "vases", "Studio photo"); }
