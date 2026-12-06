@@ -21,7 +21,7 @@ window.SITE = {
   // (e.g. 94771234567 for +94 77 123 4567). Leave "" to hide the WhatsApp button.
   whatsapp: "94770000000",
   email: "hello@thingsandthangs.com",
-  instagram: "https://instagram.com/thingsandthangs",
+  instagram: "https://www.instagram.com/thingsandthangs.co_lk/",
 
   // Money
   currency: "LKR",          // ISO code, used for price formatting

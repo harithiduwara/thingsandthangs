@@ -136,7 +136,7 @@
             <div><h4>Contact</h4><ul>
               ${S.whatsapp ? `<li><a href="https://wa.me/${S.whatsapp}" target="_blank" rel="noopener">WhatsApp</a></li>` : ""}
               ${S.email ? `<li><a href="mailto:${esc(S.email)}">${esc(S.email)}</a></li>` : ""}
-              ${S.instagram ? `<li><a href="${esc(S.instagram)}" target="_blank" rel="noopener">Instagram</a></li>` : ""}
+              ${S.instagram ? `<li><a href="${esc(S.instagram)}" target="_blank" rel="noopener">Instagram ${esc(igHandle())}</a></li>` : ""}
             </ul></div>
           </div>
           <div class="footer__base"><span>© ${new Date().getFullYear()} ${esc(S.name)}</span><span>${esc(S.deliveryArea)}</span></div>
@@ -169,6 +169,8 @@
       if (e.key === "Tab" && $("#drawer").classList.contains("is-open")) trapFocus(e);
     });
   }
+
+  const igHandle = () => { const m = (S.instagram || "").match(/instagram\.com\/([^/?#]+)/i); return m ? "@" + m[1] : ""; };
 
   function customLink() {
     const msg = `Hi ${S.name}! I'd love to create a custom piece. Here's my idea:`;
@@ -414,6 +416,7 @@
     const R = S.reviews || { items: [] };
     if (R.items && R.items.length) {
       $("#reviews").innerHTML = R.items.map((r) => `<figure class="review reveal"><span class="stars" aria-label="${r.rating} out of 5 stars">${"★".repeat(r.rating)}</span><blockquote>“${esc(r.text)}”</blockquote><figcaption><strong>${esc(r.name)}</strong>${r.product ? ` · ${esc(r.product)}` : ""}</figcaption></figure>`).join("");
+      if (S.instagram) $("#reviews").insertAdjacentHTML("afterend", `<p class="center" style="margin-top:2.5rem"><a class="link-arrow" href="${esc(S.instagram)}" target="_blank" rel="noopener">See more on Instagram ${esc(igHandle())} →</a></p>`);
       if (R.placeholder) $("#reviews-note").innerHTML = '<span class="sample-note">Sample text — replace with real customer reviews in js/config.js</span>';
     } else { $("#reviews-section").remove(); }
 
