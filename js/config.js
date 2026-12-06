@@ -11,6 +11,7 @@ window.SITE = {
     id: "christmas-village",
     navLabel: "Christmas",
     announcement: "New: Build your own Christmas Village, from LKR 1,890",
+    announcementShort: "New: Christmas Village from LKR 1,890",   // shown on phones
     eyebrow: "The Christmas edit",
     title: "Build your own <em>Christmas Village</em>",
     text: "Pick any 3 or 5 cosy, knitted-texture miniatures, mix and match your favourites, and add the display tray for a gift that's ready to unwrap.",

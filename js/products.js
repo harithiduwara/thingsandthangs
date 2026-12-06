@@ -19,6 +19,7 @@
                  "text"   — personalisation (name, date…)
                  "pick"   — choose N items from a list (N comes from countFrom option)
    heroImage   optional image to use on the home page hero
+   NOTE        products with no photos (images: []) are hidden from the shop until photos are added
    short       one line shown on cards
    description longer text on the product page (array of paragraphs)
    details     bullet points (size, material, care)
@@ -70,13 +71,13 @@ window.PRODUCTS = [
       ] },
       { name: "Miniatures", type: "pick", countFrom: "Pack size",
         values: [
-          { label: "Santa", image: "images/xmas/thumb-santa.jpg" },
-          { label: "Christmas Tree", image: "images/xmas/thumb-tree.jpg" },
-          { label: "Penguin", image: "images/xmas/thumb-penguin.jpg" },
-          { label: "Snowman", image: "images/xmas/thumb-snowman.jpg" },
-          { label: "Reindeer", image: "images/xmas/thumb-reindeer.jpg" },
+          { label: "Santa", image: "images/xmas/thumb-santa.jpg", photo: "images/xmas/santa-front.jpg" },
+          { label: "Christmas Tree", image: "images/xmas/thumb-tree.jpg", photo: "images/xmas/tree-front.jpg" },
+          { label: "Penguin", image: "images/xmas/thumb-penguin.jpg", photo: "images/xmas/penguin-front.jpg" },
+          { label: "Snowman", image: "images/xmas/thumb-snowman.jpg", photo: "images/xmas/snowman-front.jpg" },
+          { label: "Reindeer", image: "images/xmas/thumb-reindeer.jpg", photo: "images/xmas/reindeer-front.jpg" },
           { label: "Polar Bear" },
-          { label: "Gingerbread", image: "images/xmas/thumb-gingerbread.jpg" }
+          { label: "Gingerbread", image: "images/xmas/thumb-gingerbread.jpg", photo: "images/xmas/gingerbread-front.jpg" }
         ] }
     ]
   },

@@ -52,6 +52,12 @@
   const realImages = (p) => (p.images || []).map(imgSrc);
   const imagesOf = (p) => (p.images && p.images.length ? realImages(p) : [placeholder(p.id, p.art, "Photo coming soon"), placeholder(p.id + "x", p.art)]);
   window.TT_PLACEHOLDER = placeholder;
+  // Products without real photos stay in products.js but are hidden from the shop until photos are added
+  const LIVE = P.filter((p) => realImages(p).length);
+  // small gallery thumbnails live in images/thumbs/ (falls back to the full photo if missing)
+  const thumbOf = (src) => (/^images\//.test(src) ? src.replace(/^images\//, "images/thumbs/") : src);
+  const OCC_TONES = { Christmas: "#9C4A3C", Birthday: "#C9A98A", Wedding: "#BFB09C", Anniversary: "#C49B8A", Housewarming: "#A9A58F", Corporate: "#8F8474" };
+  const OCC_LINES = { Christmas: "Festive gifts & decor", Birthday: "Make it unforgettable", Wedding: "For the happy couple", Anniversary: "Years worth keeping", Housewarming: "Pieces for new homes", Corporate: "Gifts with your brand" };
 
   /* ---------- Cart state (saved in the browser) ---------- */
   const KEY = "tt-cart-v1";
@@ -93,12 +99,13 @@
   const logoHTML = nameParts.length === 2 ? `${esc(nameParts[0].trim())} <span>&amp;</span> ${esc(nameParts[1].trim())}` : esc(S.name);
 
   function renderLayout() {
-    const nav = [["shop.html", "Shop"], ["shop.html?occasion=Corporate", "Corporate"], ["about.html", "Our story"], ["index.html#faq", "FAQ"]];
+    const hasCorporate = LIVE.some((p) => (p.occasions || []).includes("Corporate"));
+    const nav = [["shop.html", "Shop"], hasCorporate ? ["shop.html?occasion=Corporate", "Corporate"] : ["index.html#custom", "Custom orders"], ["about.html", "Our story"], ["index.html#faq", "FAQ"]];
     if (SP) nav.unshift([`product.html?id=${SP.id}`, SP.navLabel || byId(SP.id).name]);
     const current = (location.pathname.split("/").pop() || "index.html") + location.search;
     const freeMsg = S.freeDeliveryOver ? `Complimentary delivery on orders over ${money(S.freeDeliveryOver)}` : S.deliveryArea;
     const announce = SP && SP.announcement
-      ? `<a href="product.html?id=${SP.id}" style="color:inherit">${esc(SP.announcement)}</a><span class="long"> · ${esc(freeMsg)}</span>`
+      ? `<a href="product.html?id=${SP.id}" style="color:inherit"><span class="announce__full">${esc(SP.announcement)}</span><span class="announce__short">${esc(SP.announcementShort || SP.announcement)}</span></a><span class="long"> · ${esc(freeMsg)}</span>`
       : `${esc(freeMsg)}<span class="long"> · Handmade to order in ${esc(S.leadTime)}</span>`;
     document.body.insertAdjacentHTML("afterbegin", `
       <a class="skip-link" href="#main">Skip to content</a>
@@ -124,9 +131,9 @@
             </div>
             <div><h4>Shop</h4><ul>
               <li><a href="shop.html">All gifts</a></li>
-              <li><a href="shop.html?category=Gift%20Sets">Gift sets</a></li>
-              <li><a href="shop.html?category=Lighting">Lighting</a></li>
-              <li><a href="shop.html?occasion=Corporate">Corporate gifting</a></li>
+              ${SP ? `<li><a href="product.html?id=${SP.id}">${esc(byId(SP.id).name)}</a></li>` : ""}
+              ${[...new Set(LIVE.map((p) => p.category))].map((c) => `<li><a href="shop.html?category=${encodeURIComponent(c)}">${esc(c)}</a></li>`).join("")}
+              ${hasCorporate ? `<li><a href="shop.html?occasion=Corporate">Corporate gifting</a></li>` : ""}
             </ul></div>
             <div><h4>Help</h4><ul>
               <li><a href="index.html#faq">FAQ &amp; delivery</a></li>
@@ -148,7 +155,8 @@
         <div class="drawer__body" id="drawer-body"></div>
         <div class="drawer__foot" id="drawer-foot"></div>
       </aside>
-      <div class="toast" id="toast" role="status" aria-live="polite"></div>`);
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
+      ${S.whatsapp ? `<a class="wa-float" id="wa-float" href="https://wa.me/${S.whatsapp}?text=${encodeURIComponent(`Hi ${S.name}! I have a question.`)}" target="_blank" rel="noopener" aria-label="Chat with us on WhatsApp">${ICON.chat}<span>Chat with us</span></a>` : ""}`);
 
     // header interactions
     const header = $("#header");
@@ -185,13 +193,13 @@
     checkoutStep = "bag"; renderCart();
     $("#drawer").classList.add("is-open"); $("#drawer").setAttribute("aria-hidden", "false");
     $("#overlay").classList.add("is-open");
-    document.body.style.overflow = "hidden";
+    document.body.style.overflow = "hidden"; document.body.classList.add("cart-open");
     setTimeout(() => $("#drawer-close").focus(), 50);
   }
   function closeCart() {
     $("#drawer").classList.remove("is-open"); $("#drawer").setAttribute("aria-hidden", "true");
     $("#overlay").classList.remove("is-open");
-    document.body.style.overflow = "";
+    document.body.style.overflow = ""; document.body.classList.remove("cart-open");
     if (lastFocus) lastFocus.focus();
   }
   function trapFocus(e) {
@@ -387,9 +395,25 @@
 
   /* ---------- Pages ---------- */
   function initHome() {
-    const featured = P.filter((p) => p.featured).slice(0, 4);
-    renderGrid($("#featured"), featured.length ? featured : P.slice(0, 4));
-    const hero = (SP && byId(SP.id)) || P.find((p) => p.featured) || P[0];
+    const featured = LIVE.filter((p) => p.featured).slice(0, 4);
+    const family = SP ? ((byId(SP.id).options || []).find((o) => o.type === "pick") || { values: [] }).values.filter((v) => v.photo) : [];
+    if (LIVE.length < 3 && family.length) {
+      // small catalogue: introduce the characters instead of a near-empty product grid
+      const sp = byId(SP.id);
+      $("#featured-eyebrow").textContent = "Meet the family";
+      $("#featured-title").textContent = `${sp.options.find((o) => o.type === "pick").values.length} festive friends to choose from`;
+      $("#featured-text").textContent = "Every miniature is printed with a cosy knitted texture and finished by hand. Pick your favourites, then build your set.";
+      $("#featured").className = "family";
+      $("#featured").innerHTML = family.map((v) => `<a class="family__card reveal" href="product.html?id=${sp.id}"><span class="family__img"><img src="${esc(v.photo)}" alt="${esc(v.label)} miniature" loading="lazy" width="240" height="300"></span><strong>${esc(v.label)}</strong></a>`).join("");
+      $("#featured-cta").innerHTML = `<a class="btn" href="product.html?id=${sp.id}">Build your set · from ${money(sp.price)}</a>`;
+    } else renderGrid($("#featured"), featured.length ? featured : LIVE.slice(0, 4));
+
+    // shop by occasion: only occasions that have products
+    const occs = [...new Set(LIVE.flatMap((p) => p.occasions || []))];
+    if (occs.length >= 2) $("#occasions").innerHTML = occs.map((o) => `<a class="occasion reveal" href="shop.html?occasion=${encodeURIComponent(o)}" style="--bg:${OCC_TONES[o] || "#B8A893"}"><strong>${esc(o)}</strong><span>${esc(OCC_LINES[o] || "Gift ideas")}</span></a>`).join("");
+    else $("#occasions-section").remove();
+
+    const hero = (SP && byId(SP.id)) || LIVE.find((p) => p.featured) || LIVE[0] || P[0];
     if (hero) {
       $("#hero-img").src = hero.heroImage || realImages(hero)[0] || placeholder("hero", "lamp");
       $("#hero-img").alt = hero.name;
@@ -411,14 +435,25 @@
           <a class="btn btn--accent" href="product.html?id=${sp.id}">Build your set</a>
         </div></div>`;
     } else $("#spotlight").remove();
-    $("#custom-img").src = placeholder("custom-piece", "keepsake");
+    $("#custom-img").src = "images/xmas/lineup-close-hd.jpg"; $("#custom-img").alt = "Hand-finished knitted-texture miniatures";
 
     const R = S.reviews || { items: [] };
-    if (R.items && R.items.length) {
+    if (R.placeholder || !(R.items && R.items.length)) {
+      // no real reviews yet: show real photos and point to Instagram instead of sample text
+      if (!S.instagram) { $("#reviews-section").remove(); }
+      else {
+        $("#reviews-eyebrow").textContent = "Follow along";
+        $("#reviews-title").textContent = "Fresh from the studio";
+        $("#reviews-note").innerHTML = `<p>New pieces, behind the scenes and happy unboxings. Follow us on Instagram.</p>`;
+        const shots = ["images/xmas/lineup-tree.jpg", "images/christmas-village-real-tray.jpg", "images/xmas/penguin-front.jpg", "images/xmas/santa-front.jpg"];
+        $("#reviews").className = "insta";
+        $("#reviews").innerHTML = shots.map((src) => `<a class="insta__tile reveal" href="${esc(S.instagram)}" target="_blank" rel="noopener" aria-label="Open our Instagram"><img src="${src}" alt="" loading="lazy" width="300" height="300"></a>`).join("");
+        $("#reviews").insertAdjacentHTML("afterend", `<p class="center" style="margin-top:2.5rem"><a class="btn btn--ghost" href="${esc(S.instagram)}" target="_blank" rel="noopener">Follow ${esc(igHandle())}</a></p>`);
+      }
+    } else if (R.items && R.items.length) {
       $("#reviews").innerHTML = R.items.map((r) => `<figure class="review reveal"><span class="stars" aria-label="${r.rating} out of 5 stars">${"★".repeat(r.rating)}</span><blockquote>“${esc(r.text)}”</blockquote><figcaption><strong>${esc(r.name)}</strong>${r.product ? ` · ${esc(r.product)}` : ""}</figcaption></figure>`).join("");
       if (S.instagram) $("#reviews").insertAdjacentHTML("afterend", `<p class="center" style="margin-top:2.5rem"><a class="link-arrow" href="${esc(S.instagram)}" target="_blank" rel="noopener">See more on Instagram ${esc(igHandle())} →</a></p>`);
-      if (R.placeholder) $("#reviews-note").innerHTML = '<span class="sample-note">Sample text — replace with real customer reviews in js/config.js</span>';
-    } else { $("#reviews-section").remove(); }
+    }
 
     $("#faq-list").innerHTML = S.faq.map((f, i) => `<details${i === 0 ? " open" : ""}><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`).join("");
     $$("[data-custom]").forEach((a) => { a.href = customLink(); a.target = "_blank"; a.rel = "noopener"; });
@@ -430,8 +465,8 @@
 
   function initShop() {
     const params = new URLSearchParams(location.search);
-    const cats = ["All", ...new Set(P.map((p) => p.category))];
-    const occs = [...new Set(P.flatMap((p) => p.occasions || []))];
+    const cats = ["All", ...new Set(LIVE.map((p) => p.category))];
+    const occs = [...new Set(LIVE.flatMap((p) => p.occasions || []))];
     let cat = params.get("category") || "All", occ = params.get("occasion") || "", sort = "featured";
 
     const catEl = $("#cat-chips"), occEl = $("#occ-select"), sortEl = $("#sort-select");
@@ -439,7 +474,7 @@
     occEl.innerHTML = `<option value="">Any occasion</option>` + occs.map((o) => `<option${o === occ ? " selected" : ""}>${esc(o)}</option>`).join("");
 
     function apply() {
-      let list = P.filter((p) => (cat === "All" || p.category === cat) && (!occ || (p.occasions || []).includes(occ)));
+      let list = LIVE.filter((p) => (cat === "All" || p.category === cat) && (!occ || (p.occasions || []).includes(occ)));
       if (sort === "low") list = [...list].sort((a, b) => a.price - b.price);
       if (sort === "high") list = [...list].sort((a, b) => b.price - a.price);
       if (sort === "featured") list = [...list].sort((a, b) => (b.featured ? 1 : 0) + (b.badge ? 1 : 0) - ((a.featured ? 1 : 0) + (a.badge ? 1 : 0)));
@@ -466,22 +501,33 @@
     $("#crumb-name").textContent = p.name;
 
     const labels = (p.images || []).map(imgLabel);
-    $("#gallery").innerHTML = `<div class="gallery__main">${badgeHTML(p)}<img id="main-img" src="${imgs[0]}" alt="${esc(p.name)}"><span class="photo-label" id="photo-label" ${labels[0] ? "" : "hidden"}>${esc(labels[0] || "")}</span></div>` +
-      (imgs.length > 1 ? `<div class="gallery__thumbs">${imgs.map((src, i) => `<button aria-label="Show image ${i + 1}${labels[i] ? ` (${esc(labels[i])})` : ""}" aria-current="${i === 0}" data-i="${i}"><img src="${src}" alt="" loading="lazy"></button>`).join("")}</div>` : "");
-    $(".gallery__main").style.position = "relative";
+    // swipeable gallery: one scroll-snap track of slides, thumbnails and a counter kept in sync
+    $("#gallery").innerHTML = `<div class="gallery__main">${badgeHTML(p)}
+        <div class="gallery__track" id="g-track" tabindex="0" aria-label="Product photos, swipe or use arrow keys">${imgs.map((src, i) => `<figure class="gallery__slide"><img src="${src}" alt="${i === 0 ? esc(p.name) : `${esc(p.name)}, photo ${i + 1}`}" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} width="600" height="750">${labels[i] ? `<span class="photo-label">${esc(labels[i])}</span>` : ""}</figure>`).join("")}</div>
+        ${imgs.length > 1 ? `<span class="gallery__count" id="g-count" aria-hidden="true">1 / ${imgs.length}</span>
+        <button class="gallery__nav gallery__nav--prev" type="button" data-step="-1" aria-label="Previous photo">‹</button><button class="gallery__nav gallery__nav--next" type="button" data-step="1" aria-label="Next photo">›</button>` : ""}
+      </div>` +
+      (imgs.length > 1 ? `<div class="gallery__thumbs" id="g-thumbs">${imgs.map((src, i) => `<button type="button" aria-label="Show photo ${i + 1}${labels[i] ? ` (${esc(labels[i])})` : ""}" aria-current="${i === 0}" data-i="${i}"><img src="${thumbOf(src)}" onerror="this.onerror=null;this.src='${src}'" alt="" loading="lazy" width="80" height="100"></button>`).join("")}</div>` : "");
+    const track = $("#g-track");
     // wide photos (e.g. trays, line-ups) are shown whole instead of cropped
-    $("#main-img").addEventListener("load", (e) => e.target.classList.toggle("is-wide", e.target.naturalWidth > e.target.naturalHeight * 1.05));
-    $$(".gallery__thumbs button").forEach((b) => b.addEventListener("click", () => {
-      const i = +b.dataset.i, lab = $("#photo-label");
-      $("#main-img").src = imgs[i]; lab.textContent = labels[i] || ""; lab.hidden = !labels[i];
-      $$(".gallery__thumbs button").forEach((x) => x.setAttribute("aria-current", x === b));
-    }));
+    $$("img", track).forEach((im) => { const f = () => im.classList.toggle("is-wide", im.naturalWidth > im.naturalHeight * 1.05); im.complete ? f() : im.addEventListener("load", f); });
+    let cur = 0;
+    const go = (i) => { i = Math.max(0, Math.min(imgs.length - 1, i)); track.scrollTo({ left: i * track.clientWidth, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); };
+    const setCur = (i) => {
+      if (i === cur) return; cur = i;
+      if ($("#g-count")) $("#g-count").textContent = `${i + 1} / ${imgs.length}`;
+      $$("#g-thumbs button").forEach((x, k) => { x.setAttribute("aria-current", k === i); if (k === i) x.scrollIntoView({ block: "nearest", inline: "nearest" }); });
+    };
+    track.addEventListener("scroll", () => setCur(Math.round(track.scrollLeft / Math.max(1, track.clientWidth))), { passive: true });
+    track.addEventListener("keydown", (e) => { if (e.key === "ArrowRight") { e.preventDefault(); go(cur + 1); } if (e.key === "ArrowLeft") { e.preventDefault(); go(cur - 1); } });
+    $$(".gallery__nav").forEach((b) => b.addEventListener("click", () => go(cur + +b.dataset.step)));
+    $$("#g-thumbs button").forEach((b) => b.addEventListener("click", () => go(+b.dataset.i)));
 
     const optsHTML = (p.options || []).map((o, i) => {
       if (o.type === "select") return `<fieldset class="field"><legend>${esc(o.name)}<span id="opt-val-${i}">${esc(vLabel(o.values[0]))}</span></legend><div class="swatches">${o.values.map((v, j) => `<input type="radio" name="opt-${i}" id="opt-${i}-${j}" value="${esc(vLabel(v))}" ${j === 0 ? "checked" : ""}><label for="opt-${i}-${j}">${esc(vLabel(v))}${v.add ? `<small>+${money(v.add)}</small>` : ""}</label>`).join("")}</div></fieldset>`;
       if (o.type === "pick") return `<fieldset class="field picker" id="pick-${i}"><legend>Choose your ${esc(o.name.toLowerCase())}<span id="pick-status-${i}" aria-live="polite"></span></legend>
         <div class="picker__meter"><span id="pick-bar-${i}"></span></div>
-        <ul class="picker__list">${o.values.map((v, j) => `<li><span class="picker__name">${v.image ? `<img src="${esc(v.image)}" alt="" width="44" height="44" loading="lazy">` : `<span class="picker__noimg" aria-hidden="true"></span>`}${esc(vLabel(v))}</span><div class="qty" role="group" aria-label="${esc(vLabel(v))}"><button type="button" data-pick="${i}" data-j="${j}" data-d="-1" aria-label="Remove one ${esc(vLabel(v))}">−</button><span id="pick-${i}-${j}">0</span><button type="button" data-pick="${i}" data-j="${j}" data-d="1" aria-label="Add one ${esc(vLabel(v))}">+</button></div></li>`).join("")}</ul>
+        <ul class="picker__list">${o.values.map((v, j) => `<li><span class="picker__name">${v.image ? `<img src="${esc(v.image)}" alt="" width="44" height="44" loading="lazy">` : `<span class="picker__noimg" aria-hidden="true">${esc(vLabel(v).charAt(0))}</span>`}${esc(vLabel(v))}</span><div class="qty" role="group" aria-label="${esc(vLabel(v))}"><button type="button" data-pick="${i}" data-j="${j}" data-d="-1" aria-label="Remove one ${esc(vLabel(v))}">−</button><span id="pick-${i}-${j}">0</span><button type="button" data-pick="${i}" data-j="${j}" data-d="1" aria-label="Add one ${esc(vLabel(v))}">+</button></div></li>`).join("")}</ul>
         <div class="field-hint"><span>Mix and match, or double up on favourites</span><button type="button" class="line__remove" data-pick-reset="${i}">Clear</button></div></fieldset>`;
       return `<div class="field"><label for="opt-${i}">${esc(o.name)}</label><input class="input" id="opt-${i}" data-opt="${i}" maxlength="${o.maxlength || 40}" placeholder="${esc(o.placeholder || "")}" ${o.required ? "required" : ""}><div class="field-hint"><span>${o.required ? "Required" : "Optional"} · printed exactly as typed</span><span id="opt-count-${i}">0/${o.maxlength || 40}</span></div></div>`;
     }).join("");
@@ -503,12 +549,14 @@
         <li>${ICON.gift} Luxury gift wrap &amp; handwritten card available</li>
         <li>${ICON.truck} ${esc(S.deliveryArea)}${S.freeDeliveryOver ? ` · complimentary over ${money(S.freeDeliveryOver)}` : ""}</li>
         <li>${ICON.shield} No payment until we confirm your order</li>
+        ${S.whatsapp ? `<li>${ICON.chat} <a href="https://wa.me/${S.whatsapp}?text=${encodeURIComponent(`Hi ${S.name}! I have a question about the ${p.name}.`)}" target="_blank" rel="noopener">Questions? Chat with us on WhatsApp</a></li>` : ""}
       </ul>
       <details open><summary>Description</summary><div>${(p.description || []).map((d) => `<p>${esc(d)}</p>`).join("")}</div></details>
       ${p.details && p.details.length ? `<details><summary>Details &amp; care</summary><ul>${p.details.map((d) => `<li>${esc(d)}</li>`).join("")}</ul></details>` : ""}
       <details><summary>Want something bespoke?</summary><div><p>Different size, colour or a fully custom design? <a href="${customLink()}" target="_blank" rel="noopener">Message us</a> — we love a creative brief.</p></div></details>`;
 
     $("#sticky-name").textContent = p.name; $("#sticky-price").textContent = money(p.price);
+    if ($("#wa-float")) $("#wa-float").href = `https://wa.me/${S.whatsapp}?text=${encodeURIComponent(`Hi ${S.name}! I have a question about the ${p.name}.`)}`;
 
     // interactions
     const qty = $("#qty");
@@ -526,7 +574,10 @@
       $$(`[data-pick="${i}"][data-d="-1"]`).forEach((b) => (b.disabled = picks[i][b.dataset.j] === 0));
       $(`#pick-status-${i}`).textContent = have >= need ? `All ${need} chosen ✓` : `${have} of ${need} chosen`;
       $(`#pick-bar-${i}`).style.width = `${(have / need) * 100}%`;
-      $(`#pick-${i}`).classList.toggle("is-complete", have === need);
+      const done = have === need, was = $(`#pick-${i}`).classList.contains("is-complete");
+      $(`#pick-${i}`).classList.toggle("is-complete", done);
+      $("#add-btn") && $("#add-btn").classList.toggle("is-ready", done);
+      if (done && !was && $("#add-btn")) { $("#add-btn").classList.remove("pulse"); void $("#add-btn").offsetWidth; $("#add-btn").classList.add("pulse"); }
     };
     const updatePrice = () => {
       const q = Math.max(1, parseInt(qty.value) || 1), unit = priceFor(p, selected());
@@ -584,13 +635,13 @@
     if (io) new IntersectionObserver(([e]) => sticky.classList.toggle("is-visible", !e.isIntersecting && e.boundingClientRect.top < 0)).observe($("#add-btn"));
 
     // related
-    const related = P.filter((x) => x.id !== p.id && (x.category === p.category || (x.occasions || []).some((o) => (p.occasions || []).includes(o)))).slice(0, 4);
+    const related = LIVE.filter((x) => x.id !== p.id && (x.category === p.category || (x.occasions || []).some((o) => (p.occasions || []).includes(o)))).slice(0, 4);
     if (related.length) renderGrid($("#related"), related); else $("#related-section").remove();
 
     addJSONLD({ "@context": "https://schema.org", "@type": "Product", name: p.name, description: p.short, image: p.images && p.images.length ? realImages(p).map((s) => new URL(s, location.href).href) : undefined, brand: { "@type": "Brand", name: S.name }, offers: { "@type": "Offer", price: p.price, priceCurrency: S.currency, availability: "https://schema.org/PreOrder" } });
   }
 
-  function initAbout() { $$("[data-custom]").forEach((a) => { a.href = customLink(); a.target = "_blank"; a.rel = "noopener"; }); $("#about-img").src = placeholder("about-studio", "vases", "Studio photo"); }
+  function initAbout() { $$("[data-custom]").forEach((a) => { a.href = customLink(); a.target = "_blank"; a.rel = "noopener"; }); $("#about-img").src = "images/xmas/lineup-tree.jpg"; $("#about-img").alt = "Knitted-texture Christmas miniatures, printed and finished in our studio"; }
 
   function addJSONLD(obj) { const s = document.createElement("script"); s.type = "application/ld+json"; s.textContent = JSON.stringify(obj); document.head.appendChild(s); }
 
