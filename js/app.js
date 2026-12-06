@@ -77,7 +77,7 @@
     const existing = state.items.find((i) => lineKey(i.id, i.options) === k);
     if (existing) existing.qty += qty; else state.items.push({ id, options: opts || {}, qty });
     save(); renderCart(); bumpCount();
-    toast(`Added <strong>${esc(byId(id).name)}</strong> to your bag`, "View bag", openCart);
+    toast("Added to your bag", "View bag", openCart);
   }
 
   /* ---------- Shared layout: header, footer, drawer ---------- */
@@ -150,6 +150,7 @@
         </div>
       </footer>
       <div class="overlay" id="overlay"></div>
+      <div class="nav-backdrop" id="nav-backdrop"></div>
       <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title" aria-hidden="true">
         <div class="drawer__head"><h2 id="drawer-title">Your bag</h2><button class="icon-btn" id="drawer-close" aria-label="Close bag">${ICON.close}</button></div>
         <div class="drawer__body" id="drawer-body"></div>
@@ -163,12 +164,15 @@
     const onScroll = () => header.classList.toggle("is-scrolled", scrollY > 8);
     addEventListener("scroll", onScroll, { passive: true }); onScroll();
     const toggle = $(".menu-toggle"), navEl = $("#nav");
-    toggle.addEventListener("click", () => {
-      const open = navEl.classList.toggle("is-open");
-      toggle.setAttribute("aria-expanded", open);
-      toggle.innerHTML = open ? ICON.close : ICON.menu;
-    });
-    $$("#nav a").forEach((a) => a.addEventListener("click", () => { navEl.classList.remove("is-open"); toggle.setAttribute("aria-expanded", "false"); toggle.innerHTML = ICON.menu; }));
+    const setMenu = (open) => {
+      navEl.classList.toggle("is-open", open); document.body.classList.toggle("nav-open", open);
+      toggle.setAttribute("aria-expanded", open); toggle.innerHTML = open ? ICON.close : ICON.menu;
+    };
+    toggle.addEventListener("click", () => setMenu(!navEl.classList.contains("is-open")));
+    $$("#nav a").forEach((a) => a.addEventListener("click", () => setMenu(false)));
+    $("#nav-backdrop").addEventListener("click", () => setMenu(false));
+    addEventListener("resize", () => { if (innerWidth > 860) setMenu(false); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && navEl.classList.contains("is-open")) { setMenu(false); toggle.focus(); } });
     $("#cart-btn").addEventListener("click", openCart);
     $("#drawer-close").addEventListener("click", closeCart);
     $("#overlay").addEventListener("click", closeCart);
@@ -190,6 +194,7 @@
   let lastFocus = null, checkoutStep = "bag";
   function openCart() {
     lastFocus = document.activeElement;
+    clearTimeout(toastTimer); $("#toast").classList.remove("is-visible");
     checkoutStep = "bag"; renderCart();
     $("#drawer").classList.add("is-open"); $("#drawer").setAttribute("aria-hidden", "false");
     $("#overlay").classList.add("is-open");
@@ -469,6 +474,7 @@
     const occs = [...new Set(LIVE.flatMap((p) => p.occasions || []))];
     let cat = params.get("category") || "All", occ = params.get("occasion") || "", sort = "featured";
 
+    if (LIVE.length <= 3) $(".toolbar").classList.add("is-simple"); // filters only help once there is a real range
     const catEl = $("#cat-chips"), occEl = $("#occ-select"), sortEl = $("#sort-select");
     catEl.innerHTML = cats.map((c) => `<button class="chip" data-cat="${esc(c)}" aria-pressed="${c === cat}">${esc(c)}</button>`).join("");
     occEl.innerHTML = `<option value="">Any occasion</option>` + occs.map((o) => `<option${o === occ ? " selected" : ""}>${esc(o)}</option>`).join("");
