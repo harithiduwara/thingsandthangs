@@ -12,6 +12,21 @@
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const money = (n) => new Intl.NumberFormat(S.locale, { style: "currency", currency: S.currency, maximumFractionDigits: 0 }).format(n);
   const byId = (id) => P.find((p) => p.id === id);
+  const SP = S.spotlight && S.spotlight.id && byId(S.spotlight.id) ? S.spotlight : null;
+
+  /* ---------- Option & price helpers ---------- */
+  const vLabel = (v) => (typeof v === "string" ? v : v.label);
+  const findVal = (o, label) => (o.values || []).find((v) => vLabel(v) === label);
+  // price of one unit with the chosen options (select values may add to the base price)
+  function priceFor(p, opts) {
+    return (p.options || []).reduce((t, o) => {
+      if (o.type !== "select" || !opts) return t;
+      const v = findVal(o, opts[o.name]);
+      return t + (v && v.add ? v.add : 0);
+    }, p.price);
+  }
+  const hasVariablePrice = (p) => (p.options || []).some((o) => o.type === "select" && o.values.some((v) => v.add));
+  const needsChoosing = (p) => (p.options || []).some((o) => (o.type === "text" && o.required) || o.type === "pick");
   const page = document.body.dataset.page;
 
   /* ---------- Placeholder artwork (used until real photos are added) ---------- */
@@ -41,7 +56,7 @@
   function safeParse(s) { try { return JSON.parse(s) || {}; } catch { return {}; } }
   const save = () => localStorage.setItem(KEY, JSON.stringify(state));
   const lineKey = (id, opts) => id + "|" + JSON.stringify(opts || {});
-  const subtotal = () => state.items.reduce((t, i) => t + byId(i.id).price * i.qty, 0);
+  const subtotal = () => state.items.reduce((t, i) => t + priceFor(byId(i.id), i.options) * i.qty, 0);
   const count = () => state.items.reduce((t, i) => t + i.qty, 0);
   const giftCost = () => (state.giftWrap ? S.giftWrapPrice : 0);
   const delivery = () => (state.items.length === 0 ? 0 : S.freeDeliveryOver && subtotal() >= S.freeDeliveryOver ? 0 : S.deliveryFee);
@@ -75,11 +90,15 @@
 
   function renderLayout() {
     const nav = [["shop.html", "Shop"], ["shop.html?occasion=Corporate", "Corporate"], ["about.html", "Our story"], ["index.html#faq", "FAQ"]];
-    const current = location.pathname.split("/").pop() || "index.html";
+    if (SP) nav.unshift([`product.html?id=${SP.id}`, SP.navLabel || byId(SP.id).name]);
+    const current = (location.pathname.split("/").pop() || "index.html") + location.search;
     const freeMsg = S.freeDeliveryOver ? `Complimentary delivery on orders over ${money(S.freeDeliveryOver)}` : S.deliveryArea;
+    const announce = SP && SP.announcement
+      ? `<a href="product.html?id=${SP.id}" style="color:inherit">${esc(SP.announcement)}</a><span class="long"> · ${esc(freeMsg)}</span>`
+      : `${esc(freeMsg)}<span class="long"> · Handmade to order in ${esc(S.leadTime)}</span>`;
     document.body.insertAdjacentHTML("afterbegin", `
       <a class="skip-link" href="#main">Skip to content</a>
-      <div class="announce">${esc(freeMsg)}<span class="long"> · Handmade to order in ${esc(S.leadTime)}</span></div>
+      <div class="announce">${announce}</div>
       <header class="header" id="header">
         <div class="wrap header__inner">
           <button class="icon-btn menu-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="nav">${ICON.menu}</button>
@@ -215,7 +234,7 @@
             <button data-dec="${idx}" aria-label="Decrease quantity">−</button><span>${i.qty}</span><button data-inc="${idx}" aria-label="Increase quantity">+</button>
           </div>
         </div>
-        <div class="line__right"><span class="price">${money(p.price * i.qty)}</span><button class="line__remove" data-rm="${idx}">Remove</button></div>
+        <div class="line__right"><span class="price">${money(priceFor(p, i.options) * i.qty)}</span><button class="line__remove" data-rm="${idx}">Remove</button></div>
       </div>`;
     }).join("") + `
       <div class="gift">
@@ -285,7 +304,7 @@
   function orderMessage() {
     const lines = state.items.map((i, n) => {
       const p = byId(i.id), o = optsText(i.options);
-      return `${n + 1}. ${p.name} × ${i.qty} — ${money(p.price * i.qty)}${o ? `\n   ${o}` : ""}`;
+      return `${n + 1}. ${p.name} × ${i.qty} — ${money(priceFor(p, i.options) * i.qty)}${o ? `\n   ${o.split(" · ").join("\n   ")}` : ""}`;
     });
     const c = state.customer;
     return [
@@ -317,20 +336,21 @@
       const pct = Math.round((1 - p.price / p.compareAt) * 100);
       return `<span class="price">${money(p.price)}<s aria-label="was ${money(p.compareAt)}">${money(p.compareAt)}</s><span class="save">Save ${pct}%</span></span>`;
     }
-    return `<span class="price">${money(p.price)}</span>`;
+    return `<span class="price">${hasVariablePrice(p) ? '<span class="from">From</span> ' : ""}${money(p.price)}</span>`;
   }
   const scarcityHTML = (p) => (typeof p.stock === "number" && p.stock > 0 && p.stock <= 5 ? `<div class="scarcity">Only ${p.stock} left this month</div>` : "");
-  const badgeHTML = (p) => (p.badge ? `<span class="badge${/limited/i.test(p.badge) ? " badge--limited" : ""}">${esc(p.badge)}</span>` : "");
+  const badgeHTML = (p) => (p.badge ? `<span class="badge${/limited/i.test(p.badge) ? " badge--limited" : /christmas|festive/i.test(p.badge) ? " badge--festive" : ""}">${esc(p.badge)}</span>` : "");
 
   function cardHTML(p) {
     const imgs = imagesOf(p);
-    const needsChoice = (p.options || []).some((o) => o.type === "text" && o.required);
+    const needsChoice = needsChoosing(p);
+    const quickLabel = (p.options || []).some((o) => o.type === "pick") ? "Build your set" : "Personalise";
     return `<article class="card reveal">
       <div class="card__media">
         ${badgeHTML(p)}
         <img src="${imgs[0]}" alt="${esc(p.name)}" loading="lazy" width="300" height="375">
         ${imgs[1] ? `<img src="${imgs[1]}" alt="" loading="lazy" width="300" height="375" aria-hidden="true">` : ""}
-        <button class="card__quick" data-quick="${p.id}" data-needs="${needsChoice}">${needsChoice ? "Personalise" : "Quick add"}</button>
+        <button class="card__quick" data-quick="${p.id}" data-needs="${needsChoice}">${needsChoice ? quickLabel : "Quick add"}</button>
       </div>
       <div class="card__body">
         <div class="card__cat">${esc(p.category)}</div>
@@ -346,7 +366,7 @@
       const p = byId(b.dataset.quick);
       if (b.dataset.needs === "true") { location.href = `product.html?id=${p.id}`; return; }
       const opts = {};
-      (p.options || []).forEach((o) => { if (o.type === "select") opts[o.name] = o.values[0]; });
+      (p.options || []).forEach((o) => { if (o.type === "select") opts[o.name] = vLabel(o.values[0]); });
       addToCart(p.id, opts);
     }));
   }
@@ -363,12 +383,28 @@
   function initHome() {
     const featured = P.filter((p) => p.featured).slice(0, 4);
     renderGrid($("#featured"), featured.length ? featured : P.slice(0, 4));
-    const hero = P.find((p) => p.featured) || P[0];
+    const hero = (SP && byId(SP.id)) || P.find((p) => p.featured) || P[0];
     if (hero) {
-      $("#hero-img").src = (hero.images && hero.images[0]) || placeholder("hero", "lamp");
+      $("#hero-img").src = hero.heroImage || (hero.images && hero.images[0]) || placeholder("hero", "lamp");
       $("#hero-img").alt = hero.name;
-      $("#hero-tag").innerHTML = `<strong>${esc(hero.name)}</strong>${money(hero.price)} · <a href="product.html?id=${hero.id}">View</a>`;
+      $("#hero-tag").innerHTML = `<strong>${esc(hero.name)}</strong>${hasVariablePrice(hero) ? "From " : ""}${money(hero.price)} · <a href="product.html?id=${hero.id}">View</a>`;
     }
+
+    // Seasonal spotlight banner
+    if (SP) {
+      const sp = byId(SP.id);
+      const full = sp.images.find((s) => /full/.test(s)) || imagesOf(sp)[0];
+      $("#spotlight").innerHTML = `<div class="wrap spotlight">
+        <a class="spotlight__media" href="product.html?id=${sp.id}"><img src="${full}" alt="${esc(sp.name)}" loading="lazy" width="600" height="600"></a>
+        <div class="spotlight__body">
+          <span class="eyebrow">${esc(SP.eyebrow || "Seasonal")}</span>
+          <h2>${SP.title || esc(sp.name)}</h2>
+          <p>${esc(SP.text || sp.short)}</p>
+          ${SP.points ? `<ul class="checklist">${SP.points.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}
+          <div class="spotlight__price">${priceHTML(sp)}</div>
+          <a class="btn btn--accent" href="product.html?id=${sp.id}">Build your set</a>
+        </div></div>`;
+    } else $("#spotlight").remove();
     $("#custom-img").src = placeholder("custom-piece", "keepsake");
 
     const R = S.reviews || { items: [] };
@@ -427,10 +463,14 @@
     $(".gallery__main").style.position = "relative";
     $$(".gallery__thumbs button").forEach((b) => b.addEventListener("click", () => { $("#main-img").src = b.dataset.src; $$(".gallery__thumbs button").forEach((x) => x.setAttribute("aria-current", x === b)); }));
 
-    const optsHTML = (p.options || []).map((o, i) => o.type === "select"
-      ? `<fieldset class="field"><legend>${esc(o.name)}<span id="opt-val-${i}">${esc(o.values[0])}</span></legend><div class="swatches">${o.values.map((v, j) => `<input type="radio" name="opt-${i}" id="opt-${i}-${j}" value="${esc(v)}" ${j === 0 ? "checked" : ""}><label for="opt-${i}-${j}">${esc(v)}</label>`).join("")}</div></fieldset>`
-      : `<div class="field"><label for="opt-${i}">${esc(o.name)}${o.required ? "" : ""}</label><input class="input" id="opt-${i}" data-opt="${i}" maxlength="${o.maxlength || 40}" placeholder="${esc(o.placeholder || "")}" ${o.required ? "required" : ""}><div class="field-hint"><span>${o.required ? "Required" : "Optional"} · printed exactly as typed</span><span id="opt-count-${i}">0/${o.maxlength || 40}</span></div></div>`
-    ).join("");
+    const optsHTML = (p.options || []).map((o, i) => {
+      if (o.type === "select") return `<fieldset class="field"><legend>${esc(o.name)}<span id="opt-val-${i}">${esc(vLabel(o.values[0]))}</span></legend><div class="swatches">${o.values.map((v, j) => `<input type="radio" name="opt-${i}" id="opt-${i}-${j}" value="${esc(vLabel(v))}" ${j === 0 ? "checked" : ""}><label for="opt-${i}-${j}">${esc(vLabel(v))}${v.add ? `<small>+${money(v.add)}</small>` : ""}</label>`).join("")}</div></fieldset>`;
+      if (o.type === "pick") return `<fieldset class="field picker" id="pick-${i}"><legend>Choose your ${esc(o.name.toLowerCase())}<span id="pick-status-${i}" aria-live="polite"></span></legend>
+        <div class="picker__meter"><span id="pick-bar-${i}"></span></div>
+        <ul class="picker__list">${o.values.map((v, j) => `<li><span>${esc(vLabel(v))}</span><div class="qty" role="group" aria-label="${esc(vLabel(v))}"><button type="button" data-pick="${i}" data-j="${j}" data-d="-1" aria-label="Remove one ${esc(vLabel(v))}">−</button><span id="pick-${i}-${j}">0</span><button type="button" data-pick="${i}" data-j="${j}" data-d="1" aria-label="Add one ${esc(vLabel(v))}">+</button></div></li>`).join("")}</ul>
+        <div class="field-hint"><span>Mix and match, or double up on favourites</span><button type="button" class="line__remove" data-pick-reset="${i}">Clear</button></div></fieldset>`;
+      return `<div class="field"><label for="opt-${i}">${esc(o.name)}</label><input class="input" id="opt-${i}" data-opt="${i}" maxlength="${o.maxlength || 40}" placeholder="${esc(o.placeholder || "")}" ${o.required ? "required" : ""}><div class="field-hint"><span>${o.required ? "Required" : "Optional"} · printed exactly as typed</span><span id="opt-count-${i}">0/${o.maxlength || 40}</span></div></div>`;
+    }).join("");
 
     $("#info").innerHTML = `
       <div class="eyebrow">${esc(p.category)}</div>
@@ -458,26 +498,72 @@
 
     // interactions
     const qty = $("#qty");
-    const updatePrice = () => { const q = Math.max(1, parseInt(qty.value) || 1); $("#btn-price").textContent = money(p.price * q); };
+    const picks = {}; // option index -> array of counts
+    const selected = () => {
+      const o = {};
+      (p.options || []).forEach((opt, i) => { if (opt.type === "select") o[opt.name] = $(`input[name="opt-${i}"]:checked`).value; });
+      return o;
+    };
+    const pickTarget = (opt) => { const src = (p.options || []).find((x) => x.name === opt.countFrom); const v = src && findVal(src, selected()[src.name]); return (v && v.count) || opt.count || 1; };
+    const renderPick = (i) => {
+      const opt = p.options[i], need = pickTarget(opt), have = picks[i].reduce((a, b) => a + b, 0);
+      picks[i].forEach((c, j) => { $(`#pick-${i}-${j}`).textContent = c; });
+      $$(`[data-pick="${i}"][data-d="1"]`).forEach((b) => (b.disabled = have >= need));
+      $$(`[data-pick="${i}"][data-d="-1"]`).forEach((b) => (b.disabled = picks[i][b.dataset.j] === 0));
+      $(`#pick-status-${i}`).textContent = have >= need ? `All ${need} chosen ✓` : `${have} of ${need} chosen`;
+      $(`#pick-bar-${i}`).style.width = `${(have / need) * 100}%`;
+      $(`#pick-${i}`).classList.toggle("is-complete", have === need);
+    };
+    const updatePrice = () => {
+      const q = Math.max(1, parseInt(qty.value) || 1), unit = priceFor(p, selected());
+      $("#btn-price").textContent = money(unit * q);
+      $("#sticky-price").textContent = money(unit);
+      $(".pdp__price .price").innerHTML = money(unit);
+    };
     $("#q-dec").addEventListener("click", () => { qty.value = Math.max(1, (parseInt(qty.value) || 1) - 1); updatePrice(); });
     $("#q-inc").addEventListener("click", () => { qty.value = (parseInt(qty.value) || 1) + 1; updatePrice(); });
     qty.addEventListener("input", updatePrice);
     (p.options || []).forEach((o, i) => {
-      if (o.type === "select") $$(`input[name="opt-${i}"]`).forEach((r) => r.addEventListener("change", () => ($(`#opt-val-${i}`).textContent = r.value)));
+      if (o.type === "select") $$(`input[name="opt-${i}"]`).forEach((r) => r.addEventListener("change", () => {
+        $(`#opt-val-${i}`).textContent = r.value; updatePrice();
+        // pack got smaller: trim surplus picks from the most recently listed first
+        (p.options || []).forEach((po, k) => {
+          if (po.type !== "pick" || po.countFrom !== o.name) return;
+          let over = picks[k].reduce((a, b) => a + b, 0) - pickTarget(po);
+          for (let j = picks[k].length - 1; over > 0 && j >= 0; j--) { const t = Math.min(over, picks[k][j]); picks[k][j] -= t; over -= t; }
+          renderPick(k);
+        });
+      }));
+      else if (o.type === "pick") {
+        picks[i] = o.values.map(() => 0);
+        $$(`[data-pick="${i}"]`).forEach((b) => b.addEventListener("click", () => { picks[i][b.dataset.j] = Math.max(0, picks[i][b.dataset.j] + +b.dataset.d); renderPick(i); }));
+        $(`[data-pick-reset="${i}"]`).addEventListener("click", () => { picks[i].fill(0); renderPick(i); });
+        renderPick(i);
+      }
       else $(`#opt-${i}`).addEventListener("input", (e) => { $(`#opt-count-${i}`).textContent = `${e.target.value.length}/${o.maxlength || 40}`; e.target.classList.remove("is-invalid"); });
     });
+    updatePrice();
     $("#buy-form").addEventListener("submit", (e) => {
       e.preventDefault();
-      const opts = {};
+      const opts = selected();
       for (const [i, o] of (p.options || []).entries()) {
-        if (o.type === "select") opts[o.name] = $(`input[name="opt-${i}"]:checked`).value;
-        else {
+        if (o.type === "pick") {
+          const need = pickTarget(o), have = picks[i].reduce((a, b) => a + b, 0);
+          if (have !== need) {
+            $(`#pick-${i}`).scrollIntoView({ behavior: "smooth", block: "center" });
+            $(`#pick-${i}`).classList.add("is-invalid"); setTimeout(() => $(`#pick-${i}`).classList.remove("is-invalid"), 1200);
+            toast(`Please choose ${need - have} more ${need - have === 1 ? "miniature" : "miniatures"}`); return;
+          }
+          opts[o.name] = o.values.map((v, j) => (picks[i][j] ? `${vLabel(v)}${picks[i][j] > 1 ? ` ×${picks[i][j]}` : ""}` : "")).filter(Boolean).join(", ");
+        } else if (o.type === "text") {
           const el = $(`#opt-${i}`), v = el.value.trim();
           if (o.required && !v) { el.classList.add("is-invalid"); el.focus(); toast(`Please add your ${o.name.toLowerCase()}`); return; }
           if (v) opts[o.name] = v;
         }
       }
       addToCart(p.id, opts, Math.max(1, parseInt(qty.value) || 1));
+      // start a fresh set after adding
+      Object.keys(picks).forEach((k) => { picks[k].fill(0); renderPick(k); });
     });
     $("#sticky-btn").addEventListener("click", () => $("#add-btn").click());
     const sticky = $("#sticky-buy");

@@ -18,7 +18,10 @@ Plain HTML/CSS/JS: no build step, no monthly fees. Customers fill a bag and send
    - Put photos in `images/` and list them: `images: ["images/lamp-1.jpg", "images/lamp-2.jpg"]`. The 2nd photo appears when someone hovers over the product.
    - Use 4:5 portrait photos (for example 1200×1500), on a plain light background, compressed to under 300 KB (try squoosh.app).
    - Only set `compareAt` (the crossed-out price) if the item really was sold at that price. Only set `stock` if it's true.
-3. **About text**: edit the paragraphs in `about.html`.
+   - **Price add-ons**: a choice can add to the price, e.g. `{ label: "With tray", add: 600 }`. Cards then show "From LKR …".
+   - **Build-your-own sets**: a `"pick"` option lets customers choose N items (see the Christmas Village product).
+3. **Seasonal spotlight**: `spotlight` in `js/config.js` adds a menu link, a top-bar message and a home-page banner for one product. Set `id: ""` to turn it off after the season.
+4. **About text**: edit the paragraphs in `about.html`.
 
 ## Preview locally
 ```bash

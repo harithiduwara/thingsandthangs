@@ -437,3 +437,39 @@ body:has(.sticky-buy.is-visible) .toast { bottom: 5.5rem; }
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
   .reveal { opacity: 1; transform: none; }
 }
+
+/* ---------- Seasonal / variants / picker ---------- */
+.badge--festive { background: #A3262A; color: #fff; }
+.price .from { font-weight: 400; color: var(--taupe); font-size: .85em; }
+.swatches label small { margin-left: .45rem; font-size: .78rem; color: var(--taupe); }
+.swatches input:checked + label small { color: var(--accent-dark); }
+
+.picker { background: var(--paper); border: 1px solid var(--line) !important; border-radius: var(--radius); padding: 1.1rem 1.1rem .9rem !important; transition: border-color .3s, box-shadow .3s; }
+.picker legend { float: left; width: 100%; display: flex !important; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: .25rem; }
+.picker legend span { color: var(--accent-dark) !important; font-weight: 600 !important; }
+.picker.is-complete { border-color: var(--success) !important; }
+.picker.is-complete legend span { color: var(--success) !important; }
+.picker.is-invalid { border-color: #B3412E !important; box-shadow: 0 0 0 3px rgba(179, 65, 46, .15); }
+.picker__meter { clear: both; height: 4px; border-radius: 4px; background: var(--line); overflow: hidden; margin-bottom: .5rem; }
+.picker__meter span { display: block; height: 100%; width: 0; background: var(--accent); transition: width .35s var(--ease), background .3s; }
+.picker.is-complete .picker__meter span { background: var(--success); }
+.picker__list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; column-gap: 1.25rem; }
+.picker__list li { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .45rem 0; border-bottom: 1px solid var(--line); font-size: .95rem; }
+.picker__list .qty button { width: 36px; height: 36px; font-size: 1.05rem; }
+.picker__list .qty button:disabled { opacity: .3; cursor: default; }
+.picker__list .qty span { min-width: 1.4rem; text-align: center; font-weight: 600; }
+.picker .field-hint { margin-top: .6rem; align-items: center; }
+@media (max-width: 480px) { .picker__list { grid-template-columns: 1fr; } }
+
+.spotlight { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(2rem, 5vw, 5rem); align-items: center; }
+.spotlight__media { display: block; border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); }
+.spotlight__media img { width: 100%; aspect-ratio: 1; object-fit: cover; transition: transform .8s var(--ease); }
+.spotlight__media:hover img { transform: scale(1.03); }
+.spotlight h2 em { font-style: italic; color: var(--accent); }
+.spotlight__body > p { color: var(--ink-2); font-size: 1.05rem; }
+.spotlight__price { font-size: 1.3rem; margin: -.5rem 0 1.5rem; }
+@media (max-width: 760px) { .spotlight { grid-template-columns: 1fr; } }
+
+.gallery__main img { object-fit: cover; }
+.gallery__main img[src*="-full"] { object-fit: contain; background: #2a1d14; }
+.logo span { color: #1E8A87; }

@@ -11,13 +11,53 @@
                Leave [] to show an elegant placeholder until photos are ready.
    badge       optional: "Bestseller" | "New" | "Limited edition"
    stock       optional number — shows "Only N left this month" when 5 or fewer
-   options     choices the customer picks; type "select" or "text" (personalisation)
+   options     choices the customer picks:
+                 "select" — values can be plain text, or { label, add, count }
+                            add   = extra price for that choice (e.g. +600 for a tray)
+                            count = how many items a "pick" option must choose
+                 "text"   — personalisation (name, date…)
+                 "pick"   — choose N items from a list (N comes from countFrom option)
+   heroImage   optional image to use on the home page hero
    short       one line shown on cards
    description longer text on the product page (array of paragraphs)
    details     bullet points (size, material, care)
    featured    true to show on the home page
    ========================================================================== */
 window.PRODUCTS = [
+  {
+    id: "christmas-village",
+    name: "Build Your Own Christmas Village",
+    price: 1890,                       // 3 pack without tray (lowest price)
+    category: "Seasonal",
+    occasions: ["Christmas"],
+    images: ["images/christmas-village-1.jpg", "images/christmas-village-2.jpg", "images/christmas-village-full.jpg"],
+    heroImage: "images/christmas-village-2.jpg",
+    badge: "Christmas",
+    featured: true,
+    short: "Pick any 3 or 5 cosy miniatures. Add the display tray if you like.",
+    description: [
+      "Meet our little festive family: Santa, a snowman, a penguin, a polar bear, a reindeer, a gingerbread friend and a starry Christmas tree. Each one is 3D printed with a cosy knitted texture and finished by hand.",
+      "Choose 3 or 5 of them, mix and match or double up on your favourites, and add the ribbed display tray to make a ready-to-gift Christmas scene."
+    ],
+    details: [
+      "3 pack — LKR 1,890 · with tray LKR 2,490",
+      "5 pack — LKR 2,890 · with tray LKR 3,490",
+      "Knitted-texture 3D prints, hand-finished",
+      "Display tray holds 3–5 miniatures"
+    ],
+    options: [
+      { name: "Pack size", type: "select", values: [
+        { label: "3 miniatures", count: 3 },
+        { label: "5 miniatures", count: 5, add: 1000 }
+      ] },
+      { name: "Display tray", type: "select", values: [
+        { label: "With tray", add: 600 },
+        { label: "Without tray" }
+      ] },
+      { name: "Miniatures", type: "pick", countFrom: "Pack size",
+        values: ["Santa", "Christmas Tree", "Penguin", "Snowman", "Reindeer", "Polar Bear", "Gingerbread"] }
+    ]
+  },
   {
     id: "lumen-wave-lamp",
     name: "Lumen Wave Lamp",

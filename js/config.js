@@ -5,6 +5,18 @@ window.SITE = {
   name: "Things & Thangs",
   tagline: "Luxury gifts, printed to order",
 
+  // Seasonal spotlight: a product id to feature in the top bar, menu and a home-page banner.
+  // Set to "" to switch it off after the season.
+  spotlight: {
+    id: "christmas-village",
+    navLabel: "Christmas",
+    announcement: "New: Build your own Christmas Village, from LKR 1,890",
+    eyebrow: "The Christmas edit",
+    title: "Build your own <em>Christmas Village</em>",
+    text: "Pick any 3 or 5 cosy, knitted-texture miniatures, mix and match your favourites, and add the display tray for a gift that's ready to unwrap.",
+    points: ["7 festive characters to choose from", "Double up on favourites", "Display tray optional"]
+  },
+
   // Where orders are sent. WhatsApp number in international format, digits only
   // (e.g. 94771234567 for +94 77 123 4567). Leave "" to hide the WhatsApp button.
   whatsapp: "94770000000",
