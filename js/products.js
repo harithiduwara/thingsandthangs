@@ -33,9 +33,13 @@ window.PRODUCTS = [
     occasions: ["Christmas"],
     images: [
       "images/christmas-village-1.jpg",
+      { src: "images/xmas/lineup-tree-portrait.jpg", label: "Actual product photo" },
+      { src: "images/xmas/santa-front.jpg", label: "Actual product photo" },
+      { src: "images/xmas/snowman-front.jpg", label: "Actual product photo" },
+      { src: "images/xmas/reindeer-front.jpg", label: "Actual product photo" },
+      { src: "images/xmas/tree-front.jpg", label: "Actual product photo" },
+      { src: "images/xmas/gingerbread-front.jpg", label: "Actual product photo" },
       { src: "images/christmas-village-real-tray.jpg", label: "Actual product photo" },
-      { src: "images/christmas-village-real-trio.jpg", label: "Actual product photo" },
-      { src: "images/christmas-village-real-santa.jpg", label: "Actual product photo" },
       "images/christmas-village-full.jpg"
     ],
     heroImage: "images/christmas-village-2.jpg",
@@ -63,7 +67,15 @@ window.PRODUCTS = [
         { label: "Without tray" }
       ] },
       { name: "Miniatures", type: "pick", countFrom: "Pack size",
-        values: ["Santa", "Christmas Tree", "Penguin", "Snowman", "Reindeer", "Polar Bear", "Gingerbread"] }
+        values: [
+          { label: "Santa", image: "images/xmas/thumb-santa.jpg" },
+          { label: "Christmas Tree", image: "images/xmas/thumb-tree.jpg" },
+          { label: "Penguin", image: "images/xmas/thumb-penguin.jpg" },
+          { label: "Snowman", image: "images/xmas/thumb-snowman.jpg" },
+          { label: "Reindeer", image: "images/xmas/thumb-reindeer.jpg" },
+          { label: "Polar Bear" },
+          { label: "Gingerbread", image: "images/xmas/thumb-gingerbread.jpg" }
+        ] }
     ]
   },
   {
